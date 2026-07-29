@@ -8,13 +8,18 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_PATH = path.join(__dirname, 'inventario.db');
+const HOST = process.env.HOST || '0.0.0.0';
+const DB_DIR = process.env.DATA_DIR || __dirname;
+const DB_PATH = path.join(DB_DIR, 'inventario.db');
 
 function hashPassword(password) {
   return crypto.createHash('sha256').update(password, 'utf8').digest('hex');
 }
 
 async function openDb() {
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
+  }
   if (!fs.existsSync(DB_PATH)) {
     fs.writeFileSync(DB_PATH, '');
   }
@@ -154,7 +159,7 @@ app.get('/api/items/:id', async (req, res) => {
 app.post('/api/items', async (req, res) => {
   try {
     const payload = req.body;
-    if (!payload.categoria) return res.status(400).json({ error: 'Categoría requerida' });
+    if (!payload.Categoria) return res.status(400).json({ error: 'Categoría requerida' });
     const db = await openDb();
     const result = await db.runAsync(
       'INSERT INTO computers (identificador, categoria, marca, modelo, estado, ubicacion, notas, imagen, fechaRegistro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -237,6 +242,6 @@ app.get('/api/dashboard', async (req, res) => {
 
 
 
-app.listen(PORT, () => {
-  console.log(`Servidor iniciado en http://localhost:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`Servidor iniciado en http://${HOST}:${PORT}`);
 });
